@@ -1,0 +1,4 @@
+ivyware-msgcore provides CMake targets:
+
+  find_package(Msgcore CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE Msgcore::msgcore)
