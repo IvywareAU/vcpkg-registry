@@ -1,0 +1,4 @@
+ivyware-targetcore provides CMake targets:
+
+  find_package(Targetcore CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE Targetcore::targetcore)

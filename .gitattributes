@@ -1,0 +1,3 @@
+# Port files are hashed by vcpkg as Git stores them. Keep them LF on every platform,
+# so the hashes in versions/ stay valid when the repository is checked out on Windows.
+* text=auto eol=lf

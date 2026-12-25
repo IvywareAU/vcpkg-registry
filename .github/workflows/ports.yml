@@ -1,0 +1,110 @@
+name: ports
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ports-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  versions:
+    name: version database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: pin
+        run: echo "vcpkg=$(cat test/vcpkg-commit.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ steps.pin.outputs.vcpkg }}
+          path: out/vcpkg
+      - name: Bootstrap vcpkg
+        run: ./out/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+      - name: versions/ matches ports/
+        run: |
+          ./out/vcpkg/vcpkg --x-builtin-ports-root=./ports --x-builtin-registry-versions-dir=./versions x-add-version --all --verbose
+          test -z "$(git status --porcelain -- versions)" || {
+            git diff -- versions
+            echo "::error::versions/ is out of date. Run x-add-version (see MAINTAINING.md) and commit the result."
+            exit 1
+          }
+      - name: Both ports use the same Msgcore release
+        run: |
+          version=$(jq -r .version ports/ivyware-msgcore/vcpkg.json)
+          hash=$(grep -oE 'SHA512 [0-9a-f]{128}' ports/ivyware-msgcore/portfile.cmake)
+          grep -qE "REF \"?v${version//./\\.}\"?\$" ports/ivyware-targetcore/portfile.cmake &&
+            grep -qF "$hash" ports/ivyware-targetcore/portfile.cmake || {
+            echo "::error::ivyware-targetcore does not pin Msgcore v$version with the hash ivyware-msgcore uses."
+            exit 1
+          }
+
+  install:
+    name: ${{ matrix.triplet }}
+    needs: versions
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { triplet: x64-linux, os: ubuntu-24.04 }
+          - { triplet: x64-windows, os: windows-2025-vs2026 }
+          - { triplet: x86-windows, os: windows-2025-vs2026 }
+          - { triplet: x64-windows-static-md, os: windows-2025-vs2026 }
+          - { triplet: x64-windows-release, os: windows-2025-vs2026 }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/out/vcpkg
+      VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/out/cache,readwrite
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # vcpkg reads this checkout as a Git registry
+      - id: pin
+        run: |
+          echo "vcpkg=$(cat test/vcpkg-commit.txt)" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ steps.pin.outputs.vcpkg }}
+          path: out/vcpkg
+      # Saves rebuilding OpenSSL and liburing. vcpkg rebuilds a package itself when
+      # its port, its dependencies or the compiler change.
+      - uses: actions/cache@v6
+        with:
+          path: out/cache
+          key: ${{ matrix.triplet }}-${{ steps.pin.outputs.image }}-${{ hashFiles('ports/**', 'test/vcpkg-commit.txt') }}
+          restore-keys: ${{ matrix.triplet }}-
+      - name: Bootstrap vcpkg
+        run: |
+          mkdir -p out/cache
+          if [ "$RUNNER_OS" = Windows ]; then
+            ./out/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+          else
+            ./out/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          fi
+      - name: Install both ports and run the consumer
+        run: cmake -DTRIPLET=${{ matrix.triplet }} -P test/check.cmake
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-${{ matrix.triplet }}
+          path: |
+            out/vcpkg/buildtrees/**/*.log
+            out/vcpkg/installed/vcpkg/issue_body.txt
+          if-no-files-found: ignore

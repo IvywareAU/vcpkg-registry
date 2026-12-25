@@ -1,0 +1,30 @@
+{
+  "name": "ivyware-targetcore",
+  "version": "4.0.2",
+  "description": "Peer-to-peer networking and messaging library for C and C++: message routing between threads, processes and machines, with authenticated hubs and end-to-end encryption. Flat C API.",
+  "homepage": "https://github.com/IvywareAU/Targetcore",
+  "license": "Apache-2.0",
+  "supports": "(windows & (x86 | x64) & !uwp & !staticcrt) | (linux & x64)",
+  "dependencies": [
+    {
+      "name": "ivyware-msgcore",
+      "version>=": "5.0.1"
+    },
+    {
+      "name": "liburing",
+      "platform": "linux"
+    },
+    {
+      "name": "openssl",
+      "platform": "!(windows & x86)"
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}
