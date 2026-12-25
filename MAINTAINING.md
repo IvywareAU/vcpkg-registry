@@ -4,12 +4,6 @@
 hash of its port folder. Never edit or remove an entry that has been published: users' projects
 refer to it. `.gitattributes` keeps the files LF on Windows, because the hashes depend on it.
 
-## Create the repository (once)
-
-The example in `README.md` needs a real commit of this repository, which does not exist before the
-first commit. So make two commits: everything first, then `README.md` with `REGISTRY_FIRST_COMMIT`
-replaced by the hash of the first commit. Then delete this section.
-
 ## Update to a new release
 
 The library's release tag must exist first. For a new Msgcore, update both ports in one change.
