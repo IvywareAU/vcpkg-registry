@@ -108,3 +108,25 @@ jobs:
             out/vcpkg/buildtrees/**/*.log
             out/vcpkg/installed/vcpkg/issue_body.txt
           if-no-files-found: ignore
+
+  # Only for the pull requests of update.yml: a release/ branch in this repository.
+  # A merge commit, so that the commit README.md names is on master.
+  merge:
+    name: merge a release update
+    needs: install
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: gh pr merge "$PR" --merge --delete-branch --match-head-commit "$HEAD"
