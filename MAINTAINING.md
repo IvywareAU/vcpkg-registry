@@ -28,6 +28,8 @@ The library's release tag must exist first. For a new Msgcore, update both ports
    ```
 
 5. Open a pull request. Merge it when the checks pass.
+6. In the example in `README.md`, set the registry `baseline` to the new commit on `master`, so new
+   users start from this release.
 
 If only the port files change and the library version stays the same, add or raise `"port-version"`
 in `vcpkg.json` instead of steps 1 to 3.
