@@ -49,10 +49,3 @@ cmake -DTRIPLET=x64-windows -P test/check.cmake
 
 `test/vcpkg-commit.txt` is the microsoft/vcpkg commit the checks use, for vcpkg itself and for
 OpenSSL and liburing. Replace it with a newer commit now and then.
-
-## x86 Windows
-
-Targetcore 4.0.2 does not link with its OpenSSL backend on x86 Windows, so the port uses the CNG
-backend there. When a release contains the fix
-([Targetcore pull request 11](https://github.com/IvywareAU/Targetcore/pull/11)), remove the x86
-block from `portfile.cmake` and the `platform` limit on `openssl` from `vcpkg.json`.

@@ -5,7 +5,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO IvywareAU/Targetcore
     REF "v${VERSION}"
-    SHA512 28a6a7da410d54033b5c256a3487732e40a0daa6f710383a10dd0de517634742c9b2ef9834a6f0cc65b4d1be00d92b69c0ce5d5506a75c6f2610e6fbbbbe4628
+    SHA512 fa9f269d2145a2c59c7b5caafa002d69ca5f29f9e0bee03013a8061409b8273e9d9862fbe19daa500254f30f6fa73b59f32668c0be4382c6a7a4918a2f425556
     HEAD_REF master
 )
 
@@ -22,14 +22,6 @@ vcpkg_from_github(
 )
 
 set(OPTIONS "")
-if(VCPKG_TARGET_IS_WINDOWS AND VCPKG_TARGET_ARCHITECTURE STREQUAL "x86")
-    # 32-bit Windows uses the CNG P-256 backend, as Targetcore's own Win32 CI
-    # builds do. The OpenSSL backend does not link there in 4.0.2:
-    # P2PCngCrypto_ec_openssl.cpp names its TLS callback symbols without the
-    # leading underscore that x86 adds. Remove this block, and the platform
-    # limit on openssl in vcpkg.json, once a release fixes that.
-    list(APPEND OPTIONS -DTARGETCORE_EC_BACKEND=cng)
-endif()
 if(VCPKG_TARGET_IS_LINUX)
     vcpkg_find_acquire_program(PKGCONFIG)
     list(APPEND OPTIONS "-DPKG_CONFIG_EXECUTABLE=${PKGCONFIG}")
