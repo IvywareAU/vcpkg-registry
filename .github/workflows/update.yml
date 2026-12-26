@@ -1,0 +1,70 @@
+# Opens the pull request that moves the ports to a new release. The release
+# workflows of Msgcore and Targetcore start it; it can also be started by hand.
+# The ports workflow tests the pull request and merges it when every check passes.
+name: update
+
+on:
+  workflow_dispatch:
+    inputs:
+      library:
+        description: The library that has a new release
+        required: true
+        type: choice
+        options: [targetcore, msgcore]
+      version:
+        description: Its version, e.g. 4.2.0. The tag must exist
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    name: ${{ inputs.library }} ${{ inputs.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBRARY: ${{ inputs.library }}
+      VERSION: ${{ inputs.version }}
+      VCPKG_ROOT: ${{ github.workspace }}/out/vcpkg
+    steps:
+      # The app's token, because GitHub does not start the checks of a pull
+      # request opened with the workflow's own token.
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - id: pin
+        run: echo "vcpkg=$(cat test/vcpkg-commit.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: microsoft/vcpkg
+          ref: ${{ steps.pin.outputs.vcpkg }}
+          path: out/vcpkg
+      - name: Bootstrap vcpkg
+        run: ./out/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+      - name: Update the ports and open the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ steps.app.outputs.app-slug }}[bot]
+        run: |
+          git config user.name "$BOT"
+          git config user.email "$BOT@users.noreply.github.com"
+          git switch -c "release/$LIBRARY-$VERSION"
+          python3 tools/update.py "$LIBRARY" "$VERSION"
+          git push -u origin HEAD
+          title=$(git log -1 --format=%s HEAD~2)
+          gh pr create --base master --title "$title" \
+            --body "Opened by the update workflow for the release of $LIBRARY $VERSION. It merges by itself when every check passes."

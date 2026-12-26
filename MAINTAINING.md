@@ -6,33 +6,37 @@ refer to it. `.gitattributes` keeps the files LF on Windows, because the hashes 
 
 ## Update to a new release
 
-The library's release tag must exist first. For a new Msgcore, update both ports in one change.
+This happens by itself. When Msgcore or Targetcore publishes a release, its release workflow starts
+[`update.yml`](.github/workflows/update.yml) here, which opens a pull request from a `release/`
+branch. The checks run on it, and when all of them pass it merges. When one fails, the pull request
+stays open: push the fix to its branch, and it merges once the checks pass.
 
-1. In the port's `vcpkg.json`, set `version`, and delete `port-version` if it is there.
-2. In its `portfile.cmake`, replace the `SHA512` value with `0`. For a new Msgcore, also change the
-   Msgcore `REF` and `SHA512` in `ports/ivyware-targetcore/portfile.cmake`, and the `version>=` in
-   its `vcpkg.json`.
-3. Install from the folder. vcpkg stops and prints the real hash; paste it in and repeat until the
-   install succeeds:
+To start it by hand, run the `update` workflow from the Actions tab with the library and version, or
+make the same commits on your own computer. The release's tag must exist, and `VCPKG_ROOT` must be a
+separate clone of [microsoft/vcpkg](https://github.com/microsoft/vcpkg), because the copy inside
+Visual Studio cannot update the version database:
 
-   ```
-   vcpkg install ivyware-targetcore --overlay-ports=./ports
-   ```
+```
+python tools/update.py targetcore 4.2.0
+```
 
-   The copy of vcpkg inside Visual Studio cannot run this command. Use a separate clone of
-   [microsoft/vcpkg](https://github.com/microsoft/vcpkg).
-4. Commit `ports/`, then update the version database and commit `versions/`:
+A Msgcore release changes both ports, since `ivyware-targetcore` builds against the same Msgcore
+source. Merge release updates with a merge commit, never a squash or a rebase: the example in
+`README.md` names a commit of the branch.
 
-   ```
-   vcpkg --x-builtin-ports-root=./ports --x-builtin-registry-versions-dir=./versions x-add-version --all --verbose
-   ```
+The workflow signs in as the Ivyware release app, a GitHub App, through the organization variable
+`RELEASE_APP_CLIENT_ID` and secret `RELEASE_APP_PRIVATE_KEY`.
 
-5. Open a pull request. Merge it when the checks pass.
-6. In the example in `README.md`, set the registry `baseline` to the new commit on `master`, so new
-   users start from this release.
+## Change a port without a new release
 
-If only the port files change and the library version stays the same, add or raise `"port-version"`
-in `vcpkg.json` instead of steps 1 to 3.
+Edit the port and add or raise `"port-version"` in its `vcpkg.json`. Commit `ports/`, then update the
+version database and commit `versions/`:
+
+```
+vcpkg --x-builtin-ports-root=./ports --x-builtin-registry-versions-dir=./versions x-add-version --all --verbose
+```
+
+Open a pull request, and merge it when the checks pass.
 
 ## Checks
 
