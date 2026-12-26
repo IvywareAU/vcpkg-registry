@@ -34,7 +34,7 @@ Msgcore names from the table.
     {
       "kind": "git",
       "repository": "https://github.com/IvywareAU/vcpkg-registry",
-      "baseline": "06065d1b42aed06c3bcc16affbf6c04fd80fd9fb",
+      "baseline": "516bc7457c1c95b93329e0464433f70f9f587cea",
       "packages": [ "ivyware-*" ]
     }
   ]
