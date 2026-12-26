@@ -1,6 +1,6 @@
 {
   "name": "ivyware-targetcore",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Peer-to-peer networking and messaging library for C and C++: message routing between threads, processes and machines, with authenticated hubs and end-to-end encryption. Flat C API.",
   "homepage": "https://github.com/IvywareAU/Targetcore",
   "license": "Apache-2.0",
